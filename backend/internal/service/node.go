@@ -27,6 +27,7 @@ type NodeView struct {
 	store.Node
 	Config map[string]any `json:"config"`
 	Tags   []TagBrief     `json:"tags"`
+	Groups []NodeGroup    `json:"groups"`
 }
 
 // NodeInput 新建 / 编辑节点
@@ -101,16 +102,18 @@ func (s *Service) nodeViews(nodes []store.Node, reveal bool) ([]NodeView, error)
 	if err != nil {
 		return nil, err
 	}
+	groups, err := s.groupsOfNodes(nodes, ids, tags)
+	if err != nil {
+		return nil, err
+	}
 	views := make([]NodeView, len(nodes))
 	for i := range nodes {
 		cfg := decodeConfig(&nodes[i])
 		if !reveal {
 			maskConfig(cfg)
 		}
-		views[i] = NodeView{Node: nodes[i], Config: cfg, Tags: tags[nodes[i].ID]}
-		if views[i].Tags == nil {
-			views[i].Tags = []TagBrief{}
-		}
+		id := nodes[i].ID
+		views[i] = NodeView{Node: nodes[i], Config: cfg, Tags: nonNil(tags[id]), Groups: nonNil(groups[id])}
 	}
 	return views, nil
 }
@@ -383,13 +386,17 @@ const (
 )
 
 type NodeBatch struct {
-	IDs     []uint `json:"ids"`
-	Action  string `json:"action"`
-	TagIDs  []uint `json:"tag_ids"`
-	GroupID uint   `json:"group_id"`
+	IDs        []uint   `json:"ids"`
+	Action     string   `json:"action"`
+	TagIDs     []uint   `json:"tag_ids"`
+	TagNames   []string `json:"tag_names"`
+	GroupID    uint     `json:"group_id"`
+	GroupIDs   []uint   `json:"group_ids"`
+	GroupNames []string `json:"group_names"`
 }
 
 func (s *Service) BatchNodes(b NodeBatch) error {
+	b.IDs = uniq(b.IDs)
 	if len(b.IDs) == 0 {
 		return errInvalid("未选择节点")
 	}
@@ -400,11 +407,18 @@ func (s *Service) BatchNodes(b NodeBatch) error {
 		case BatchEnable, BatchDisable:
 			return tx.Model(&store.Node{}).Where("id IN ?", b.IDs).Update("enabled", b.Action == BatchEnable).Error
 		case BatchAddTags:
-			return addTagsTx(tx, b.IDs, b.TagIDs)
+			if err := validateMemberNodes(tx, b.IDs); err != nil {
+				return err
+			}
+			tags, err := ensureTagsTx(tx, b.TagIDs, b.TagNames)
+			if err != nil {
+				return err
+			}
+			return addTagsTx(tx, b.IDs, tags)
 		case BatchRemoveTags:
 			return tx.Where("node_id IN ? AND tag_id IN ?", b.IDs, b.TagIDs).Delete(&store.NodeTag{}).Error
 		case BatchAddToGroup:
-			return addGroupMembersTx(tx, b.GroupID, b.IDs)
+			return addNodesToGroupsTx(tx, b.IDs, append(b.GroupIDs, b.GroupID), b.GroupNames)
 		case BatchRemoveFromGroup:
 			return tx.Where("group_id = ? AND node_id IN ?", b.GroupID, b.IDs).Delete(&store.GroupMember{}).Error
 		default:

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { GaugeIcon, PencilIcon, PlusIcon, Trash2Icon, UsersIcon, ZapIcon } from 'lucide-react'
+import { GaugeIcon, NetworkIcon, PencilIcon, PlusIcon, Trash2Icon, UsersIcon, ZapIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 
 import { DelayBadge, EmptyState, Field, MultiSelect, PageHeader, TagChip, useConfirm } from '@/components/common'
+import { PortDialog } from '@/components/port-dialogs'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -74,6 +75,7 @@ function GroupDialog({ group, onClose }: { group: Group | 'new'; onClose: () => 
     onSuccess: () => {
       toast.success('已保存')
       qc.invalidateQueries({ queryKey: ['groups'] })
+      qc.invalidateQueries({ queryKey: ['nodes'] })
       qc.invalidateQueries({ queryKey: ['ports'] })
       onClose()
     },
@@ -298,6 +300,7 @@ export default function GroupsPage() {
   const status = useQuery({ queryKey: ['core', 'status'], queryFn: api.core.status })
   const [editing, setEditing] = useState<Group | 'new' | null>(null)
   const [viewing, setViewing] = useState<Group | null>(null)
+  const [portGroup, setPortGroup] = useState<Group | null>(null)
 
   const remove = async (g: Group) => {
     const ok = await confirm({
@@ -311,6 +314,7 @@ export default function GroupsPage() {
       const r = await api.groups.remove(g.id)
       toast.success(r.deleted_ports?.length ? `已删除，并删除端口 ${r.deleted_ports.map((p) => p.port).join('、')}` : '已删除')
       qc.invalidateQueries({ queryKey: ['groups'] })
+      qc.invalidateQueries({ queryKey: ['nodes'] })
       qc.invalidateQueries({ queryKey: ['ports'] })
     } catch (e) {
       toastError(e)
@@ -349,6 +353,9 @@ export default function GroupsPage() {
                 {!g.enabled && <Badge variant="outline">已停用</Badge>}
               </CardDescription>
               <CardAction className="flex gap-0.5">
+                <Button variant="ghost" size="icon-sm" title="分配转发端口" aria-label="分配转发端口" onClick={() => setPortGroup(g)}>
+                  <NetworkIcon />
+                </Button>
                 <Button variant="ghost" size="icon-sm" title="编辑" onClick={() => setEditing(g)}>
                   <PencilIcon />
                 </Button>
@@ -378,6 +385,7 @@ export default function GroupsPage() {
 
       {editing && <GroupDialog group={editing} onClose={() => setEditing(null)} />}
       {viewing && <MembersSheet group={viewing} onClose={() => setViewing(null)} />}
+      {portGroup && <PortDialog port="new" target={{ type: 'group', id: portGroup.id, name: portGroup.name }} onClose={() => setPortGroup(null)} />}
     </>
   )
 }

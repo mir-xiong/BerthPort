@@ -194,6 +194,50 @@ func TestGroupAutoRuleFollowsTags(t *testing.T) {
 	}
 }
 
+func TestBatchNodeMemberships(t *testing.T) {
+	s := newTestService(t)
+	importLinks(t, s, "http://a.example:8080#A", "http://b.example:8080#B")
+	a, b := nodeByName(t, s, "A"), nodeByName(t, s, "B")
+	ids := []uint{a.ID, b.ID}
+	tag, err := s.CreateTag(TagInput{Name: "已有标签"})
+	mustOK(t, err)
+	manual, err := s.CreateGroup(GroupInput{Name: "已有分组", Strategy: store.StrategySelect, AutoRule: &store.GroupAutoRule{NameRegex: "^A$"}})
+	mustOK(t, err)
+	auto, err := s.CreateGroup(GroupInput{Name: "规则分组", Strategy: store.StrategySelect, AutoRule: &store.GroupAutoRule{TagIDs: []uint{tag.ID}}})
+	mustOK(t, err)
+	for range 2 { // 重复提交时复用已有名称和关系
+		mustOK(t, s.BatchNodes(NodeBatch{IDs: ids, Action: BatchAddTags, TagIDs: []uint{tag.ID}, TagNames: []string{"新标签", "已有标签"}}))
+		mustOK(t, s.BatchNodes(NodeBatch{IDs: ids, Action: BatchAddToGroup, GroupID: manual.ID, GroupIDs: []uint{manual.ID}, GroupNames: []string{"新分组", "已有分组"}}))
+	}
+	if err := s.BatchNodes(NodeBatch{IDs: ids, Action: BatchAddToGroup, GroupIDs: []uint{9999}, GroupNames: []string{"应回滚"}}); err == nil {
+		t.Fatal("accepted missing group")
+	}
+	if err := s.BatchNodes(NodeBatch{IDs: ids, Action: BatchAddTags, TagIDs: []uint{9999}, TagNames: []string{"应回滚"}}); err == nil {
+		t.Fatal("accepted missing tag")
+	}
+	groups, err := s.ListGroups()
+	mustOK(t, err)
+	if len(groups) != 3 || tagCount(t, s) != 2 {
+		t.Fatal("unexpected groups or tags after retry and rollback")
+	}
+	page, err := s.ListNodes(NodeQuery{})
+	mustOK(t, err)
+	if len(page.Items) != 2 {
+		t.Fatalf("node count = %d", len(page.Items))
+	}
+	for _, n := range page.Items {
+		if len(n.Tags) != 2 || len(n.Groups) != 3 || n.Groups[0].ID != manual.ID || n.Groups[0].Source != MemberManual || n.Groups[1].ID != auto.ID || n.Groups[1].Source != MemberAuto || n.Groups[2].Name != "新分组" {
+			t.Fatalf("unexpected memberships: tags=%v groups=%v", n.Tags, n.Groups)
+		}
+	}
+	mustOK(t, s.BatchNodes(NodeBatch{IDs: []uint{a.ID}, Action: BatchDisable}))
+	view, err := s.GetNode(a.ID, false)
+	mustOK(t, err)
+	if len(view.Groups) != 2 || view.Groups[0].Source != MemberManual || view.Groups[1].Source != MemberManual {
+		t.Fatalf("disabled membership = %v", view.Groups)
+	}
+}
+
 func TestGroupRegexMatchesOriginalName(t *testing.T) {
 	s := newTestService(t)
 	importLinks(t, s, "trojan://pw@hk.com:443#HK-IPLC")

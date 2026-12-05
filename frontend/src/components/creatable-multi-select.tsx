@@ -3,15 +3,15 @@ import { PlusIcon, XIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
-import type { TagBrief } from '@/types/api'
+type Option = { id: number; name: string; color?: string }
 
-// 已选的现有标签 ID + 待创建的新标签名称（保存时由后端创建）
-export interface TagSelection {
+// 已选的现有项 ID + 待创建的名称（保存时由后端创建）
+export interface NameSelection {
   ids: number[]
   names: string[]
 }
 
-export const emptyTagSelection = (): TagSelection => ({ ids: [], names: [] })
+export const emptyNameSelection = (): NameSelection => ({ ids: [], names: [] })
 
 function Chip({ color, dashed, children, onRemove }: { color?: string; dashed?: boolean; children: string; onRemove: () => void }) {
   return (
@@ -21,7 +21,7 @@ function Chip({ color, dashed, children, onRemove }: { color?: string; dashed?: 
         dashed && 'border-dashed',
       )}
       style={{ borderColor: color || undefined }}
-      title={dashed ? '新标签，保存时创建' : undefined}
+      title={dashed ? '保存时创建' : undefined}
     >
       {dashed ? <PlusIcon className="size-3" /> : <span className="size-1.5 rounded-full" style={{ background: color || 'currentColor' }} />}
       {children}
@@ -38,17 +38,17 @@ function Chip({ color, dashed, children, onRemove }: { color?: string; dashed?: 
   )
 }
 
-// TagInput 选择现有标签，或输入名称后回车添加新标签
-export function TagInput({
-  tags,
+// 选择已有项，或输入名称后回车添加待建项
+export function CreatableMultiSelect({
+  items,
+  label,
   value,
   onChange,
-  placeholder = '选择或输入标签，回车添加',
 }: {
-  tags: TagBrief[]
-  value: TagSelection
-  onChange: (v: TagSelection) => void
-  placeholder?: string
+  items: Option[]
+  label: '分组' | '标签'
+  value: NameSelection
+  onChange: (v: NameSelection) => void
 }) {
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
@@ -60,10 +60,10 @@ export function TagInput({
   const keyword = text.trim()
   const lower = keyword.toLowerCase()
   const options = useMemo(
-    () => tags.filter((t) => !value.ids.includes(t.id) && (!lower || t.name.toLowerCase().includes(lower))),
-    [tags, value.ids, lower],
+    () => items.filter((t) => !value.ids.includes(t.id) && (!lower || t.name.toLowerCase().includes(lower))),
+    [items, value.ids, lower],
   )
-  const exact = tags.find((t) => t.name.toLowerCase() === lower)
+  const exact = items.find((t) => t.name === keyword) ?? items.find((t) => t.name.toLowerCase() === lower)
   const canCreate = !!keyword && !exact && !value.names.some((n) => n.toLowerCase() === lower)
 
   const addId = (id: number) => {
@@ -108,7 +108,7 @@ export function TagInput({
     }
   }
 
-  const selected = value.ids.map((id) => tags.find((t) => t.id === id)).filter((t): t is TagBrief => !!t)
+  const selected = value.ids.map((id) => items.find((t) => t.id === id)).filter((t): t is Option => !!t)
   const showList = open && (options.length > 0 || canCreate)
 
   return (
@@ -132,9 +132,10 @@ export function TagInput({
           <input
             ref={inputRef}
             className="placeholder:text-muted-foreground h-6 min-w-24 flex-1 bg-transparent text-sm outline-none"
-            placeholder={selected.length + value.names.length === 0 ? placeholder : ''}
+            placeholder={selected.length + value.names.length === 0 ? `选择或输入${label}，回车添加` : ''}
             value={text}
-            maxLength={64}
+            maxLength={label === '分组' ? 128 : 64}
+            aria-label={`选择或新建${label}`}
             onChange={(e) => {
               setText(e.target.value)
               setActive(-1)
@@ -170,7 +171,7 @@ export function TagInput({
               onClick={commit}
             >
               <PlusIcon className="size-4" />
-              新建标签「{keyword}」<span className="text-muted-foreground ml-auto text-xs">回车</span>
+              新建{label}「{keyword}」<span className="text-muted-foreground ml-auto text-xs">回车</span>
             </button>
           )}
           {options.map((t, i) => (

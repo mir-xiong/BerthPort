@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 
 import { CopyButton, Field, SearchSelect } from '@/components/common'
-import { emptyTagSelection, TagInput } from '@/components/tag-input'
+import { emptyNameSelection, CreatableMultiSelect } from '@/components/creatable-multi-select'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -32,7 +32,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   const [content, setContent] = useState('')
   const [preview, setPreview] = useState<ImportPreview | null>(null)
   const [picked, setPicked] = useState<number[]>([])
-  const [tagSel, setTagSel] = useState(emptyTagSelection)
+  const [tagSel, setTagSel] = useState(emptyNameSelection)
   const [groupId, setGroupId] = useState<number | undefined>()
   const [onDup, setOnDup] = useState<'skip' | 'overwrite'>('skip')
 
@@ -174,7 +174,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="添加标签" hint="输入新名称回车添加，导入时创建">
-                <TagInput tags={tags.data ?? []} value={tagSel} onChange={setTagSel} />
+                <CreatableMultiSelect label="标签" items={tags.data ?? []} value={tagSel} onChange={setTagSel} />
               </Field>
               <Field label="加入分组">
                 <SearchSelect items={groups.data ?? []} value={groupId} onChange={setGroupId} placeholder="不加入" />
@@ -471,7 +471,7 @@ export function NodeDialog({ node, onClose }: { node: Node | 'new'; onClose: () 
           )}
 
           <Field label="标签" hint="输入新名称回车添加，保存时创建">
-            <TagInput tags={tags.data ?? []} value={tagSel} onChange={setTagSel} />
+            <CreatableMultiSelect label="标签" items={tags.data ?? []} value={tagSel} onChange={setTagSel} />
           </Field>
           <label className="flex items-center gap-2 text-sm">
             <Switch checked={enabled} onCheckedChange={setEnabled} />

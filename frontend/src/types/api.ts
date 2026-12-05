@@ -51,6 +51,7 @@ export interface Node {
   last_delay_ms: number | null
   last_tested_at: string | null
   tags: TagBrief[]
+  groups: { id: number; name: string; source: 'manual' | 'auto' }[]
   created_at: string
   updated_at: string
 }

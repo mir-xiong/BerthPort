@@ -322,11 +322,8 @@ func addGroupMembersTx(tx *gorm.DB, groupID uint, nodeIDs []uint) error {
 	if count == 0 {
 		return errNotFound("分组")
 	}
-	if err := tx.Model(&store.Node{}).Where("id IN ?", nodeIDs).Count(&count).Error; err != nil {
+	if err := validateMemberNodes(tx, nodeIDs); err != nil {
 		return err
-	}
-	if int(count) != len(nodeIDs) {
-		return errInvalid("包含不存在的节点")
 	}
 
 	// 新成员排在已有成员之后
@@ -340,6 +337,89 @@ func addGroupMembersTx(tx *gorm.DB, groupID uint, nodeIDs []uint) error {
 		rows[i] = store.GroupMember{GroupID: groupID, NodeID: id, Sort: maxSort + i + 1}
 	}
 	return tx.Clauses(onConflictIgnore()).Create(&rows).Error
+}
+
+func validateMemberNodes(tx *gorm.DB, ids []uint) error {
+	var count int64
+	if err := tx.Model(&store.Node{}).Where("id IN ?", ids).Count(&count).Error; err != nil {
+		return err
+	}
+	if int(count) != len(ids) {
+		return errInvalid("包含不存在的节点")
+	}
+	return nil
+}
+
+func addNodesToGroupsTx(tx *gorm.DB, nodeIDs, groupIDs []uint, names []string) error {
+	for _, name := range names {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			continue
+		}
+		if len([]rune(name)) > 128 {
+			return errInvalid("分组名称不能超过 128 个字符")
+		}
+		var group store.ProxyGroup
+		if err := tx.Where(&store.ProxyGroup{Name: name}).Attrs(store.ProxyGroup{Strategy: store.StrategySelect, Enabled: true}).FirstOrCreate(&group).Error; err != nil {
+			return err
+		}
+		groupIDs = append(groupIDs, group.ID)
+	}
+	groupIDs = uniq(groupIDs)
+	if len(groupIDs) == 0 {
+		return errInvalid("未选择分组")
+	}
+	for _, id := range groupIDs {
+		if err := addGroupMembersTx(tx, id, nodeIDs); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+type NodeGroup struct {
+	ID     uint   `json:"id"`
+	Name   string `json:"name"`
+	Source string `json:"source"`
+}
+
+// 只计算当前页节点的归属。手动关系在节点停用时仍保留，规则只匹配可用节点。
+func (s *Service) groupsOfNodes(nodes []store.Node, ids []uint, tags map[uint][]TagBrief) (map[uint][]NodeGroup, error) {
+	out := map[uint][]NodeGroup{}
+	if len(nodes) == 0 {
+		return out, nil
+	}
+	var groups []store.ProxyGroup
+	if err := s.db.Select("id, name, auto_rule").Order("sort, id").Find(&groups).Error; err != nil {
+		return nil, err
+	}
+	if len(groups) == 0 {
+		return out, nil
+	}
+	var manual []store.GroupMember
+	if err := s.db.Where("node_id IN ?", ids).Find(&manual).Error; err != nil {
+		return nil, err
+	}
+	idx := memberIndex{nodes: map[uint]*memberNode{}, manual: map[uint][]uint{}}
+	for _, m := range manual {
+		idx.manual[m.GroupID] = append(idx.manual[m.GroupID], m.NodeID)
+	}
+	for _, n := range nodes {
+		member := &memberNode{ID: n.ID, Name: n.Name, OriginalName: n.OriginalName, SubscriptionID: n.SubscriptionID, tags: map[uint]bool{}}
+		for _, tag := range tags[n.ID] {
+			member.tags[tag.ID] = true
+		}
+		idx.nodes[n.ID] = member
+		if n.Enabled && n.Status == store.NodeStatusActive {
+			idx.order = append(idx.order, member)
+		}
+	}
+	for _, g := range groups {
+		for _, member := range idx.members(&g) {
+			out[member.NodeID] = append(out[member.NodeID], NodeGroup{ID: g.ID, Name: g.Name, Source: member.Source})
+		}
+	}
+	return out, nil
 }
 
 // ---------- 成员计算 ----------

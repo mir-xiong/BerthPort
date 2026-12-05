@@ -111,7 +111,7 @@ export const api = {
     update: (id: number, in_: NodeInput) => send<Node>('PUT', `/nodes/${id}`, in_),
     remove: (id: number) => send<{ deleted_ports: PortRef[] }>('DELETE', `/nodes/${id}`),
     impact: (id: number) => get<NodeImpact>(`/nodes/${id}/impact`),
-    batch: (ids: number[], action: BatchAction, extra?: { tag_ids?: number[]; group_id?: number }) =>
+    batch: (ids: number[], action: BatchAction, extra?: { tag_ids?: number[]; tag_names?: string[]; group_id?: number; group_ids?: number[]; group_names?: string[] }) =>
       send<null>('POST', '/nodes/batch', { ids, action, ...extra }),
     export: (ids: number[], format: 'uri' | 'base64' | 'clash') =>
       send<{ content: string }>('POST', '/nodes/export', { ids, format }),
