@@ -86,10 +86,7 @@ func TestDropUnconvertible(t *testing.T) {
 			{ID: 3, Port: 3, Target: GroupTag(2)},
 		},
 	}
-	out, states := dropUnconvertible(snap, func(n SnapNode) error {
-		_, err := parser.ToSingBox(n.Proxy, "x")
-		return err
-	})
+	out, states := filterUnavailableNodes(snap, map[uint]string{1: "节点无法加载"})
 	if len(out.Nodes) != 1 || len(out.Groups) != 1 || out.Groups[0].Selected != nil || len(out.Ports) != 1 {
 		t.Fatalf("out = %+v", out)
 	}
@@ -143,8 +140,8 @@ func TestSingBoxEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if states[1].State != PortRunning {
-		t.Fatalf("state = %+v", states[1])
+	if states.Ports[1].State != PortRunning {
+		t.Fatalf("state = %+v", states.Ports[1])
 	}
 	if code, body, err := getVia(t, localPort, "", "", target.URL); err != nil || code != 200 || body != "ok" {
 		t.Fatalf("code=%d body=%q err=%v", code, body, err)

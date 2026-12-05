@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -61,6 +62,24 @@ func sampleSnapshot(t *testing.T) *Snapshot {
 		snap.Nodes = append(snap.Nodes, SnapNode{ID: uint(i + 1), Proxy: p})
 	}
 	return snap
+}
+
+func TestMihomoDialerRequiresUniqueUpstreamInSubscription(t *testing.T) {
+	node := func(id, sub uint, name string) SnapNode {
+		return SnapNode{ID: id, SubscriptionID: sub, Proxy: &parser.Proxy{
+			Name: name, Protocol: parser.ProtoHTTP, Server: "127.0.0.1", Port: 8080, Config: map[string]any{},
+		}}
+	}
+	// 上游原名恰好等于另一订阅的内核标签，也不能误用该节点。
+	snap := &Snapshot{Nodes: []SnapNode{node(1, 1, "exit"), node(2, 2, "other")}}
+	snap.Nodes[0].Proxy.Config["dialer-proxy"] = "n2"
+	if _, err := BuildMihomoConfig(snap); err == nil || !strings.Contains(err.Error(), "没有可用的上游") {
+		t.Fatalf("missing upstream: %v", err)
+	}
+	snap.Nodes = append(snap.Nodes, node(3, 1, "n2"), node(4, 1, "n2"))
+	if _, err := BuildMihomoConfig(snap); err == nil || !strings.Contains(err.Error(), "同名") {
+		t.Fatalf("ambiguous upstream: %v", err)
+	}
 }
 
 // 第 2 阶段遗留验证：解析器输出的字段名能被 mihomo 正确解析
@@ -203,7 +222,7 @@ func TestMihomoEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for id, st := range states {
+	for id, st := range states.Ports {
 		if st.State != PortRunning {
 			t.Fatalf("port %d: %+v", id, st)
 		}
@@ -279,7 +298,7 @@ func TestMihomoEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if states[5].State != PortError || states[4].State != PortRunning {
+	if states.Ports[5].State != PortError || states.Ports[4].State != PortRunning {
 		t.Errorf("states = %+v", states)
 	}
 

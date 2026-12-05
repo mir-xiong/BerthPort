@@ -123,6 +123,8 @@ export default function NodesPage() {
     queryFn: () => api.nodes.list(query),
     placeholderData: keepPreviousData,
   })
+  const core = useQuery({ queryKey: ['core', 'status'], queryFn: api.core.status })
+  const nodeErrors = core.data?.node_errors ?? {}
   const nodes = data?.items ?? []
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.size)) : 1
 
@@ -300,7 +302,7 @@ export default function NodesPage() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>全部状态</SelectItem>
-            <SelectItem value="active">正常</SelectItem>
+            <SelectItem value="active">未失效</SelectItem>
             <SelectItem value="stale">已失效</SelectItem>
           </SelectContent>
         </Select>
@@ -384,6 +386,7 @@ export default function NodesPage() {
                     <div className="flex items-center gap-1.5">
                       <span className="truncate font-medium">{n.name}</span>
                       {n.status === 'stale' && <Badge variant="destructive">已失效</Badge>}
+                      {nodeErrors[n.id] && <Badge variant="destructive">配置异常</Badge>}
                     </div>
                     <div className="text-muted-foreground truncate text-xs">
                       {n.original_name !== n.name && <span title="原始名称">{n.original_name} · </span>}
@@ -404,7 +407,9 @@ export default function NodesPage() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    {testingIds.includes(n.id) ? (
+                    {nodeErrors[n.id] ? (
+                      <span className="text-destructive block max-w-56 whitespace-normal break-words text-xs">{nodeErrors[n.id]}</span>
+                    ) : testingIds.includes(n.id) ? (
                       <span className="text-muted-foreground text-xs">测试中…</span>
                     ) : (
                       <button type="button" title="点击测速" onClick={() => testDelay([n.id])}>

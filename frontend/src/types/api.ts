@@ -268,6 +268,7 @@ export interface CoreStatus {
   version: string
   started_at: string | null
   last_error: string
+  node_errors?: Record<string, string>
   applied_at: string | null
   ports: Record<string, PortState>
   groups: Record<string, { now: number }>

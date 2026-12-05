@@ -198,14 +198,17 @@ func (s *SingBox) Running() bool {
 	return s.cmd != nil
 }
 
-func (s *SingBox) Apply(ctx context.Context, snap *Snapshot) (map[uint]PortState, error) {
+func (s *SingBox) Apply(ctx context.Context, snap *Snapshot) (*ApplyResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	filtered, dropped := dropUnconvertible(snap, func(n SnapNode) error {
-		_, err := parser.ToSingBox(n.Proxy, NodeTag(n.ID))
-		return err
-	})
+	nodeErrors := map[uint]string{}
+	for _, n := range snap.Nodes {
+		if _, err := parser.ToSingBox(n.Proxy, NodeTag(n.ID)); err != nil {
+			nodeErrors[n.ID] = err.Error()
+		}
+	}
+	filtered, dropped := filterUnavailableNodes(snap, nodeErrors)
 	ports, states := precheckPorts(filtered.Ports, s.owned)
 	for id, st := range dropped {
 		states[id] = st
@@ -248,7 +251,7 @@ func (s *SingBox) Apply(ctx context.Context, snap *Snapshot) (map[uint]PortState
 	}
 	s.lastSnap = &applied
 	s.owned = verifyPorts(ports, states, 3*time.Second)
-	return states, nil
+	return &ApplyResult{Ports: states, NodeErrors: nodeErrors}, nil
 }
 
 func (s *SingBox) startLocked(cfgPath string) error {

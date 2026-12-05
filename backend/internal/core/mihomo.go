@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"runtime/debug"
 	"strings"
@@ -10,7 +11,10 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/metacubex/mihomo/adapter"
 	"github.com/metacubex/mihomo/adapter/outboundgroup"
+	mihomoyaml "github.com/metacubex/mihomo/common/yaml"
+	mihomoconfig "github.com/metacubex/mihomo/config"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/hub/executor"
 	mlog "github.com/metacubex/mihomo/log"
@@ -81,15 +85,74 @@ func (m *Mihomo) Running() bool {
 	return m.started
 }
 
+type scopedProxyName struct {
+	subscriptionID uint
+	name           string
+}
+
+// dialerNodeIDs 按订阅原名建立索引，允许上游排在出口之后，也允许用户修改显示名称。
+func dialerNodeIDs(nodes []SnapNode) map[scopedProxyName]uint {
+	ids := make(map[scopedProxyName]uint, len(nodes))
+	for _, n := range nodes {
+		key := scopedProxyName{n.SubscriptionID, firstNonEmpty(n.OriginalName, n.Proxy.Name)}
+		if _, exists := ids[key]; exists {
+			ids[key] = 0 // 同一来源中重名，不能确定上游
+		} else {
+			ids[key] = n.ID
+		}
+	}
+	return ids
+}
+
+func resolveMihomoDialer(n SnapNode, name string, ids map[scopedProxyName]uint) (string, error) {
+	if builtinMihomoProxy(name) {
+		return name, nil
+	}
+	if id, ok := ids[scopedProxyName{n.SubscriptionID, name}]; ok {
+		if id == 0 {
+			return "", fmt.Errorf("节点 %s 的 dialer-proxy %q 匹配到多个同名节点", n.Proxy.Name, name)
+		}
+		return NodeTag(id), nil
+	}
+	if n.SubscriptionID != 0 {
+		return "", fmt.Errorf("节点 %s 的 dialer-proxy %q 在该订阅中没有可用的上游节点", n.Proxy.Name, name)
+	}
+	return name, nil // 手动配置可能直接引用内核节点或分组标签，交给 mihomo 校验
+}
+
+func builtinMihomoProxy(name string) bool {
+	switch name {
+	case "DIRECT", "REJECT", "REJECT-DROP", "PASS", "PASS-RULE", "COMPATIBLE", "GLOBAL":
+		return true
+	}
+	return false
+}
+
+func mihomoProxyMap(n SnapNode, dialers map[scopedProxyName]uint) (map[string]any, error) {
+	m := parser.ToClashMap(n.Proxy)
+	m["name"] = NodeTag(n.ID)
+	if name, ok := m["dialer-proxy"].(string); ok && name != "" {
+		tag, err := resolveMihomoDialer(n, name, dialers)
+		if err != nil {
+			return nil, err
+		}
+		m["dialer-proxy"] = tag
+	}
+	// 默认开启 UDP，便于通过 SOCKS5 端口转发 UDP
+	if _, ok := m["udp"]; !ok {
+		m["udp"] = true
+	}
+	return m, nil
+}
+
 // BuildMihomoConfig 把 Snapshot 翻译为 mihomo 配置（YAML）
 func BuildMihomoConfig(snap *Snapshot) ([]byte, error) {
+	dialers := dialerNodeIDs(snap.Nodes)
 	proxies := make([]map[string]any, 0, len(snap.Nodes))
 	for _, n := range snap.Nodes {
-		m := parser.ToClashMap(n.Proxy)
-		m["name"] = NodeTag(n.ID)
-		// 默认开启 UDP，便于通过 SOCKS5 端口转发 UDP
-		if _, ok := m["udp"]; !ok {
-			m["udp"] = true
+		m, err := mihomoProxyMap(n, dialers)
+		if err != nil {
+			return nil, err
 		}
 		proxies = append(proxies, m)
 	}
@@ -140,7 +203,85 @@ func BuildMihomoConfig(snap *Snapshot) ([]byte, error) {
 	return yaml.Marshal(cfg)
 }
 
-func (m *Mihomo) Apply(ctx context.Context, snap *Snapshot) (map[uint]PortState, error) {
+// 只在整份配置校验失败时逐个解析节点。依赖图从可用节点向下游传播，
+// 分组中有任一可用节点即可保留；没有出口的循环和断链不会被加载。
+func mihomoNodeErrors(snap *Snapshot) map[uint]string {
+	dialers := dialerNodeIDs(snap.Nodes)
+	problems := map[uint]string{}
+	upstream := map[uint]string{}
+	downstream := map[string][]string{}
+	var ready []string
+	for _, n := range snap.Nodes {
+		mapping, err := mihomoProxyMap(n, dialers)
+		if err != nil {
+			problems[n.ID] = err.Error()
+			continue
+		}
+		via, err := checkMihomoProxy(mapping)
+		if err != nil {
+			// 第三方解析错误可能包含密码或私钥原文，状态只展示出错的协议。
+			problems[n.ID] = fmt.Sprintf("mihomo 无法解析 %s 节点参数", n.Proxy.Protocol)
+			continue
+		}
+		tag := NodeTag(n.ID)
+		if via == "" || builtinMihomoProxy(via) {
+			ready = append(ready, tag)
+			continue
+		}
+		upstream[n.ID] = via
+		downstream[via] = append(downstream[via], tag)
+	}
+	for _, g := range snap.Groups {
+		for _, id := range g.Members {
+			tag := NodeTag(id)
+			downstream[tag] = append(downstream[tag], GroupTag(g.ID))
+		}
+	}
+	available := map[string]bool{}
+	for i := 0; i < len(ready); i++ {
+		tag := ready[i]
+		if available[tag] {
+			continue
+		}
+		available[tag] = true
+		ready = append(ready, downstream[tag]...)
+	}
+	for id, via := range upstream {
+		if !available[NodeTag(id)] {
+			problems[id] = fmt.Sprintf("上游 %s 不可用，请检查节点配置和循环依赖", via)
+		}
+	}
+	return problems
+}
+
+// 数据库存储的 JSON 数值是 float64。按正式配置的 YAML 编解码路径校验，
+// 避免把内核可接受的整数选项（如 udp: 1）误判为浮点类型错误。
+func checkMihomoProxy(mapping map[string]any) (string, error) {
+	buf, err := yaml.Marshal(mapping)
+	if err != nil {
+		return "", err
+	}
+	var decoded map[string]any
+	if err := mihomoyaml.Unmarshal(buf, &decoded); err != nil {
+		return "", err
+	}
+	p, err := adapter.ParseProxy(decoded, adapter.WithTunnelForAPI(tunnel.Tunnel))
+	if err != nil {
+		return "", err
+	}
+	defer p.Close()
+	return p.ProxyInfo().DialerProxy, nil
+}
+
+func parseMihomoSnapshot(snap *Snapshot) (*mihomoconfig.Config, error) {
+	buf, err := BuildMihomoConfig(snap)
+	if err != nil {
+		return nil, err
+	}
+	return executor.ParseWithBytes(buf)
+}
+
+func (m *Mihomo) Apply(ctx context.Context, snap *Snapshot) (*ApplyResult, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -148,13 +289,20 @@ func (m *Mihomo) Apply(ctx context.Context, snap *Snapshot) (map[uint]PortState,
 	applied := *snap
 	applied.Ports = ports
 
-	buf, err := BuildMihomoConfig(&applied)
+	filtered := &applied
+	var nodeErrors map[uint]string
+	cfg, err := parseMihomoSnapshot(filtered)
 	if err != nil {
-		return nil, err
-	}
-	cfg, err := executor.ParseWithBytes(buf)
-	if err != nil {
-		return nil, fmt.Errorf("mihomo 配置校验失败: %w", err)
+		nodeErrors = mihomoNodeErrors(filtered)
+		if len(nodeErrors) > 0 {
+			var dropped map[uint]PortState
+			filtered, dropped = filterUnavailableNodes(filtered, nodeErrors)
+			maps.Copy(states, dropped)
+			cfg, err = parseMihomoSnapshot(filtered)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("mihomo 配置校验失败: %w", err)
+		}
 	}
 
 	if !m.started {
@@ -164,14 +312,14 @@ func (m *Mihomo) Apply(ctx context.Context, snap *Snapshot) (map[uint]PortState,
 	m.started = true
 
 	// 恢复 select 分组的选择
-	for _, g := range snap.Groups {
+	for _, g := range filtered.Groups {
 		if g.Strategy == store.StrategySelect && g.Selected != nil {
 			_ = m.selectLocked(g.ID, *g.Selected)
 		}
 	}
 
-	m.owned = verifyPorts(ports, states, 2*time.Second)
-	return states, nil
+	m.owned = verifyPorts(filtered.Ports, states, 2*time.Second)
+	return &ApplyResult{Ports: states, NodeErrors: nodeErrors}, nil
 }
 
 func (m *Mihomo) Stop() error {

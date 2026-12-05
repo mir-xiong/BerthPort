@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -224,6 +225,81 @@ func (p *connectProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	go func() { io.Copy(upstream, conn); upstream.Close() }()
 	io.Copy(conn, upstream)
 	conn.Close()
+}
+
+func TestMihomoSubscriptionDialerProxy(t *testing.T) {
+	s := newTestService(t)
+	ctx := context.Background()
+	fetch := func(name, proxies string) {
+		t.Helper()
+		feed := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			fmt.Fprint(w, "proxies:\n"+proxies)
+		}))
+		defer feed.Close()
+		sub, result, err := s.CreateSubscription(ctx, SubscriptionInput{Name: name, URL: feed.URL})
+		mustOK(t, err)
+		if result == nil || result.Failed != 0 {
+			t.Fatalf("subscription import failed: %s", sub.LastError)
+		}
+	}
+	upstream, exit := &connectProxy{}, &connectProxy{}
+	upServer, exitServer := httptest.NewServer(upstream), httptest.NewServer(exit)
+	defer upServer.Close()
+	defer exitServer.Close()
+	upPort := upServer.Listener.Addr().(*net.TCPAddr).Port
+	exitPort := exitServer.Listener.Addr().(*net.TCPAddr).Port
+	fetch("chain", fmt.Sprintf(`- {name: exit, type: http, server: 127.0.0.1, port: %d, dialer-proxy: upstream}
+- {name: upstream, type: http, server: 127.0.0.1, port: %d, udp: 1}`, exitPort, upPort))
+	up := nodeByName(t, s, "upstream")
+	mustOK(t, s.db.Model(&up).Update("name", "my upstream").Error)
+	fetch("unrelated", `- {name: upstream, type: http, server: 127.0.0.1, port: 1, dialer-proxy: missing}
+- {name: dependent, type: http, server: 127.0.0.1, port: 2, dialer-proxy: upstream}
+- {name: invalid, type: ss, server: 127.0.0.1, port: 3, cipher: unknown-cipher, password: example}
+- {name: cycle-a, type: http, server: 127.0.0.1, port: 4, dialer-proxy: cycle-b}
+- {name: cycle-b, type: http, server: 127.0.0.1, port: 5, dialer-proxy: cycle-a}`)
+	broken := nodeByName(t, s, "upstream")
+	exitNode := nodeByName(t, s, "exit")
+	group, err := s.CreateGroup(GroupInput{Name: "mixed", Strategy: store.StrategySelect, NodeIDs: []uint{broken.ID, exitNode.ID}})
+	mustOK(t, err)
+	mustOK(t, s.SelectGroupNode(group.ID, broken.ID))
+	groupPort, err := s.CreatePort(PortInput{TargetType: store.TargetGroup, TargetID: group.ID})
+	mustOK(t, err)
+	brokenPort, err := s.CreatePort(PortInput{TargetType: store.TargetNode, TargetID: broken.ID})
+	mustOK(t, err)
+
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) }))
+	defer target.Close()
+	mustOK(t, s.UpdateSettings(map[string]any{SetTestURL: target.URL}))
+	mgr := core.NewManager(func(core.Kind) (core.Core, error) { return core.NewMihomo(t.TempDir(), nil), nil }, s.BuildSnapshot)
+	s.SetCore(mgr)
+	mustOK(t, mgr.Start(ctx, core.KindMihomo))
+	defer mgr.Core().Stop()
+	status := mgr.Status()
+	if status.LastError != "" || len(status.NodeErrors) != 5 || status.Ports[brokenPort.ID].State != core.PortError || status.Ports[groupPort.ID].State != core.PortRunning {
+		t.Fatalf("partial apply: %+v", status)
+	}
+	for _, name := range []string{"upstream", "dependent", "invalid", "cycle-a", "cycle-b"} {
+		if status.NodeErrors[nodeByName(t, s, name).ID] == "" {
+			t.Errorf("missing node error for %s", name)
+		}
+	}
+	res, err := s.TestPort(ctx, groupPort.ID)
+	mustOK(t, err)
+	if !res.OK {
+		t.Fatalf("healthy group member: %+v", res)
+	}
+	delay, err := s.TestNodesDelay(ctx, []uint{exitNode.ID, broken.ID})
+	mustOK(t, err)
+	if delay[exitNode.ID] < 0 || delay[broken.ID] != -1 || upstream.hits.Load() == 0 || exit.hits.Load() == 0 {
+		t.Fatalf("delay=%v upstream hits=%d exit hits=%d", delay, upstream.hits.Load(), exit.hits.Load())
+	}
+	// 修复上游后，节点、下游及端口在下次下发时自动恢复，其他异常继续隔离。
+	mustOK(t, s.db.Model(&broken).Update("config", encodeConfig(nil)).Error)
+	mustOK(t, mgr.ApplyNow(ctx))
+	status = mgr.Status()
+	if len(status.NodeErrors) != 3 || status.NodeErrors[broken.ID] != "" || status.NodeErrors[nodeByName(t, s, "dependent").ID] != "" || status.Ports[brokenPort.ID].State != core.PortRunning || status.Groups[group.ID].Now != broken.ID {
+		t.Fatalf("repaired config: %+v", status)
+	}
 }
 
 func TestFullChainWithMihomo(t *testing.T) {

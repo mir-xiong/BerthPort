@@ -32,8 +32,10 @@ func GroupTag(id uint) string { return "g" + strconv.FormatUint(uint64(id), 10) 
 func PortTag(port int) string { return "p" + strconv.Itoa(port) }
 
 type SnapNode struct {
-	ID    uint
-	Proxy *parser.Proxy
+	ID             uint
+	SubscriptionID uint // 0 表示无所属订阅
+	OriginalName   string
+	Proxy          *parser.Proxy
 }
 
 type SnapGroup struct {
@@ -78,15 +80,21 @@ type PortState struct {
 	Error string `json:"error,omitempty"`
 }
 
+type ApplyResult struct {
+	Ports      map[uint]PortState
+	NodeErrors map[uint]string
+}
+
 type Status struct {
-	Kind      Kind                 `json:"kind"`
-	Running   bool                 `json:"running"`
-	Version   string               `json:"version"`
-	StartedAt *time.Time           `json:"started_at"`
-	LastError string               `json:"last_error"`
-	AppliedAt *time.Time           `json:"applied_at"`
-	Ports     map[uint]PortState   `json:"ports"` // 端口绑定 ID -> 状态
-	Groups    map[uint]GroupStatus `json:"groups"`
+	NodeErrors map[uint]string      `json:"node_errors,omitempty"`
+	Kind       Kind                 `json:"kind"`
+	Running    bool                 `json:"running"`
+	Version    string               `json:"version"`
+	StartedAt  *time.Time           `json:"started_at"`
+	LastError  string               `json:"last_error"`
+	AppliedAt  *time.Time           `json:"applied_at"`
+	Ports      map[uint]PortState   `json:"ports"` // 端口绑定 ID -> 状态
+	Groups     map[uint]GroupStatus `json:"groups"`
 }
 
 // GroupStatus 分组当前实际使用的节点
@@ -105,8 +113,8 @@ type Core interface {
 	Capabilities
 	Kind() Kind
 	Version() string
-	// Apply 首次调用时启动内核，之后热加载。返回每个端口的状态
-	Apply(ctx context.Context, snap *Snapshot) (map[uint]PortState, error)
+	// Apply 首次调用时启动内核，之后热加载。返回端口状态和未能加载的节点
+	Apply(ctx context.Context, snap *Snapshot) (*ApplyResult, error)
 	Stop() error
 	Running() bool
 	// TestDelay 返回节点 ID -> 延迟毫秒，失败为 -1
@@ -119,22 +127,22 @@ type Core interface {
 // LogFunc 内核日志回调
 type LogFunc func(level, msg string)
 
-// dropUnconvertible 去掉内核无法转换的节点，连带去掉变空的分组；返回受影响端口的状态
-func dropUnconvertible(snap *Snapshot, convert func(SnapNode) error) (*Snapshot, map[uint]PortState) {
+// filterUnavailableNodes 从运行配置中移除异常节点、空分组以及受影响的端口。
+func filterUnavailableNodes(snap *Snapshot, nodeErrors map[uint]string) (*Snapshot, map[uint]PortState) {
+	if len(nodeErrors) == 0 {
+		return snap, map[uint]PortState{}
+	}
 	out := *snap
 	out.Nodes = nil
 	reason := map[string]string{}
 	ok := map[uint]bool{}
 	for _, n := range snap.Nodes {
-		if err := convert(n); err != nil {
-			reason[NodeTag(n.ID)] = err.Error()
+		if msg, bad := nodeErrors[n.ID]; bad {
+			reason[NodeTag(n.ID)] = msg
 			continue
 		}
 		out.Nodes = append(out.Nodes, n)
 		ok[n.ID] = true
-	}
-	if len(reason) == 0 {
-		return snap, map[uint]PortState{}
 	}
 
 	out.Groups = nil
@@ -146,7 +154,7 @@ func dropUnconvertible(snap *Snapshot, convert func(SnapNode) error) (*Snapshot,
 			}
 		}
 		if len(members) == 0 {
-			reason[GroupTag(g.ID)] = "分组中的节点都不被当前内核支持"
+			reason[GroupTag(g.ID)] = "分组没有可用的节点"
 			continue
 		}
 		if g.Selected != nil && !ok[*g.Selected] {

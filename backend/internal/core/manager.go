@@ -142,7 +142,7 @@ func (m *Manager) applyLocked(ctx context.Context) error {
 		return err
 	}
 	wasRunning := m.cur.Running()
-	states, err := m.cur.Apply(ctx, snap)
+	result, err := m.cur.Apply(ctx, snap)
 	if err != nil {
 		return err
 	}
@@ -151,9 +151,10 @@ func (m *Manager) applyLocked(ctx context.Context) error {
 		m.startedAt = &now
 	}
 
-	ports := make(map[uint]PortState, len(pre)+len(states))
+	ports := make(map[uint]PortState, len(pre)+len(result.Ports))
 	maps.Copy(ports, pre)
-	maps.Copy(ports, states)
+	maps.Copy(ports, result.Ports)
+	m.status.NodeErrors = result.NodeErrors
 	m.status.Ports = ports
 	m.status.AppliedAt = &now
 	m.lastSnap = snap
@@ -219,6 +220,7 @@ func (m *Manager) Status() Status {
 
 func (m *Manager) statusLocked() Status {
 	st := m.status
+	st.NodeErrors = maps.Clone(m.status.NodeErrors)
 	st.Ports = maps.Clone(m.status.Ports)
 	st.StartedAt = m.startedAt
 	if m.cur != nil {

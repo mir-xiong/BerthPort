@@ -49,7 +49,12 @@ func (s *Service) BuildSnapshot(caps core.Capabilities) (*core.Snapshot, map[uin
 		if !caps.SupportsProtocol(nodes[i].Protocol) {
 			continue
 		}
-		snap.Nodes = append(snap.Nodes, core.SnapNode{ID: nodes[i].ID, Proxy: ToProxy(&nodes[i])})
+		n := &nodes[i]
+		sn := core.SnapNode{ID: n.ID, OriginalName: n.OriginalName, Proxy: ToProxy(n)}
+		if n.SubscriptionID != nil {
+			sn.SubscriptionID = *n.SubscriptionID
+		}
+		snap.Nodes = append(snap.Nodes, sn)
 		loaded[nodes[i].ID] = true
 	}
 
