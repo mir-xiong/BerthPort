@@ -28,6 +28,8 @@ type Server struct {
 type Desktop interface {
 	OpenAtLogin() bool
 	SetOpenAtLogin(open bool) error
+	CanUpdate() bool
+	CheckForUpdates() error
 }
 
 // NewRouter 构建路由。webFS 为前端构建产物，为 nil 时不提供前端页面（开发模式由 Vite 提供）；

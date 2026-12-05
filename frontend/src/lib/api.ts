@@ -103,6 +103,7 @@ export const api = {
   // 仅桌面端提供
   desktop: {
     get: () => get<DesktopInfo>('/desktop'),
+    checkForUpdates: () => send<null>('POST', '/desktop/check-for-updates'),
     setOpenAtLogin: (enabled: boolean) => send<DesktopInfo>('PUT', '/desktop/open-at-login', { enabled }),
   },
 

@@ -28,10 +28,7 @@ func LoadConfig(path string) (*Config, error) {
 }
 
 // Desktop 桌面端提供的系统集成能力（开机自启等）
-type Desktop interface {
-	OpenAtLogin() bool
-	SetOpenAtLogin(open bool) error
-}
+type Desktop = api.Desktop
 
 // Options 启动选项
 type Options struct {

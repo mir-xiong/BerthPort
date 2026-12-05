@@ -124,6 +124,12 @@ make desktop-build
 
 产物在 `desktop/build/`（macOS 为 `.app` 和 `.dmg`）。开发时用 `make desktop-dev`。
 
+桌面版默认在后台检查更新。也可以从托盘或「设置 → 桌面端」手动检查，查看发布说明并选择安装、稍后提醒或跳过当前版本。选择重启后，代理连接会短暂中断。通过系统包管理器安装到只读目录的用户可从设置打开版本下载页。`v0.2.0` 及更早版本的用户需要先手动安装一次带更新器的版本。
+
+**维护者换机**：另外复制项目内的 `desktop/update-keys/mygo-update.key`（更新签名私钥），放回新电脑项目的同一路径；`mygo-update.pub`（公钥）随 Git 同步。私钥已被 Git 忽略，请另存一份备份，并沿用同一密钥对。普通用户及日常开发无需私钥。
+
+首次发布带更新器的版本前，在 GitHub 仓库的 **Settings → Secrets and variables → Actions → Secrets** 创建 `MYGO_UPDATER_PRIVATE_KEY`，值为该私钥文件的内容。此后构建会生成每个平台的签名更新包和更新清单，桌面端用内置公钥验证后安装。
+
 发布新版本时推送 tag，GitHub Actions 会构建三个平台的安装包并发布到 Release，版本号与 tag 一致，发布说明根据上一个版本以来的提交信息自动生成：
 
 ```bash

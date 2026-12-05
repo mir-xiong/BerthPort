@@ -319,6 +319,7 @@ export interface AuthStatus {
 
 export interface DesktopInfo {
   open_at_login: boolean
+  can_update: boolean
 }
 
 export interface SystemInfo {

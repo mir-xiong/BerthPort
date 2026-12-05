@@ -18,6 +18,7 @@ import (
 	"berthport/app"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/updater"
 )
 
 //go:embed resources/tray.png
@@ -27,6 +28,7 @@ var trayIcon []byte
 const stopTimeout = 10 * time.Second
 
 func main() {
+	mygo.Use(updater.New(updater.Options{Language: "zh-CN"}))
 	dev := mygo.IsDev()
 	cfg, err := loadConfig(dev)
 
@@ -123,6 +125,16 @@ type desktop struct {
 
 func (d *desktop) OpenAtLogin() bool { return mygo.App.OpenAtLogin() }
 
+func (d *desktop) CanUpdate() bool { return mygo.Updater.Enabled() }
+
+func (d *desktop) CheckForUpdates() error {
+	if !d.CanUpdate() {
+		return mygo.Shell.OpenExternal("https://github.com/mir-xiong/BerthPort/releases/latest")
+	}
+	updater.CheckForUpdates()
+	return nil
+}
+
 func (d *desktop) SetOpenAtLogin(open bool) error {
 	if err := mygo.App.SetOpenAtLogin(open); err != nil {
 		return fmt.Errorf("设置开机自动启动失败：%w", err)
@@ -149,6 +161,11 @@ func (d *desktop) newTray(show func()) error {
 	}
 	menu := mygo.NewMenu([]*mygo.MenuItem{
 		{Label: "打开泊口", Click: func(*mygo.MenuItem, *mygo.Window) { show() }},
+		{Label: "检查更新…", Click: func(*mygo.MenuItem, *mygo.Window) {
+			if err := d.CheckForUpdates(); err != nil {
+				mygo.Dialog.Error("检查更新", err.Error())
+			}
+		}},
 		d.loginItem,
 		mygo.Separator(),
 		{Label: "退出泊口", Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},

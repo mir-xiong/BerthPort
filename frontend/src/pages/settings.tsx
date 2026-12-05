@@ -260,10 +260,10 @@ function PasswordSection() {
   )
 }
 
-// 桌面端：开机自动启动（与托盘菜单同步）
 function DesktopSection() {
   const qc = useQueryClient()
   const info = useQuery({ queryKey: ['desktop'], queryFn: api.desktop.get })
+  const update = useMutation({ mutationFn: api.desktop.checkForUpdates, onError: toastError })
   const toggle = useMutation({
     mutationFn: api.desktop.setOpenAtLogin,
     onSuccess: (data) => {
@@ -282,6 +282,11 @@ function DesktopSection() {
         />
         开机自动启动
       </label>
+      <Field label="软件更新" hint={info.data?.can_update === false ? '当前安装方式请从发布页下载安装包。' : '发现新版本时会提醒。重启应用会短暂中断代理连接。'}>
+        <Button variant="outline" disabled={!info.data || update.isPending} onClick={() => update.mutate()}>
+          {info.data?.can_update === false ? '打开版本下载页' : '检查更新'}
+        </Button>
+      </Field>
     </Section>
   )
 }

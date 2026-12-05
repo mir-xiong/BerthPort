@@ -27,6 +27,10 @@ export default {
   identifier: "com.berthport.desktop",
   // 发布时由 CI 按 git tag 传入（v1.2.0 → 1.2.0），本地构建使用默认值
   version: process.env.BERTHPORT_VERSION || "0.1.0",
+  updates: {
+    publicKey: fs.readFileSync("update-keys/mygo-update.pub", "utf8").trim(),
+    github: "mir-xiong/BerthPort",
+  },
   // mygo dev：启动前端开发服务器，窗口加载它（/api 由 Vite 转发到桌面端进程内的后端）
   devUrl: `http://127.0.0.1:${frontendPort}`,
   devCommand: "pnpm --dir ../frontend exec vite --host 127.0.0.1",

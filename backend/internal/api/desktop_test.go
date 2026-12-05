@@ -8,7 +8,14 @@ import (
 	"testing"
 )
 
-type fakeDesktop struct{ open bool }
+type fakeDesktop struct{ open, checked bool }
+
+func (f *fakeDesktop) CanUpdate() bool { return true }
+
+func (f *fakeDesktop) CheckForUpdates() error {
+	f.checked = true
+	return nil
+}
 
 func (f *fakeDesktop) OpenAtLogin() bool { return f.open }
 
@@ -55,8 +62,11 @@ func TestDesktopSkipsLoginAndManagesOpenAtLogin(t *testing.T) {
 	if code != http.StatusOK || data["open_at_login"] != true || !desk.open {
 		t.Fatalf("enable open at login = %d %v", code, data)
 	}
-	if _, data := call(t, http.MethodGet, srv.URL+"/api/v1/desktop", ""); data["open_at_login"] != true {
+	if _, data := call(t, http.MethodGet, srv.URL+"/api/v1/desktop", ""); data["open_at_login"] != true || data["can_update"] != true {
 		t.Errorf("desktop info = %v", data)
+	}
+	if code, _ := call(t, http.MethodPost, srv.URL+"/api/v1/desktop/check-for-updates", ""); code != http.StatusOK || !desk.checked {
+		t.Errorf("check for updates = %d, called = %v", code, desk.checked)
 	}
 }
 

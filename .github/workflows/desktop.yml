@@ -93,21 +93,44 @@ jobs:
         if: matrix.name == 'Windows'
         run: sudo apt-get update && sudo apt-get install -y nsis
 
+      - name: Prepare update notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body --jq '.body' > "$RUNNER_TEMP/notes.md"
+          # MyGo 按二级版本标题截取说明，保留 Release 中的分类和提交要点
+          sed "1s/.*/## $BERTHPORT_VERSION/" "$RUNNER_TEMP/notes.md" > desktop/CHANGELOG.md
+
       - name: Build
         working-directory: desktop
-        run: mygo build -platform "${{ matrix.platform }}"
+        env:
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+        run: |
+          : "${MYGO_UPDATER_PRIVATE_KEY:?Missing MYGO_UPDATER_PRIVATE_KEY release secret}"
+          mygo build -platform "${{ matrix.platform }}"
 
       # 重新运行时覆盖同名文件
       - name: Upload to release
         env:
           GH_TOKEN: ${{ github.token }}
+          PLATFORMS: ${{ matrix.platform }}
         run: |
           shopt -s nullglob
-          files=(desktop/build/*/*.dmg desktop/build/*/*-setup-*.exe desktop/build/*/*.deb desktop/build/*/*.rpm desktop/build/*/*.tar.gz)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "::error::没有找到安装包"
-            exit 1
-          fi
+          IFS=',' read -ra platforms <<< "$PLATFORMS"
+          for platform in "${platforms[@]}"; do
+            target=${platform/\//-}
+            dir=desktop/build/$target
+            archive="berthport-$BERTHPORT_VERSION-$target.tar.gz"
+            jq -e --arg v "$BERTHPORT_VERSION" --arg file "/$archive" \
+              '.version == $v and (.url | endswith($file)) and (.signature | length > 0) and (.notes | length > 0)' \
+              "$dir/update-$target.json" > /dev/null
+            test -s "$dir/$archive"
+            case "$target" in
+              darwin-*) test -s "$dir/berthport-$BERTHPORT_VERSION-${target#*-}.dmg" ;;
+              windows-*) test -s "$dir/berthport-setup-$BERTHPORT_VERSION-${target#*-}.exe" ;;
+            esac
+          done
+          files=(desktop/build/*/*.dmg desktop/build/*/*-setup-*.exe desktop/build/*/*.deb desktop/build/*/*.rpm desktop/build/*/*.tar.gz desktop/build/*/update-*.json desktop/build/*/*.delta)
           gh release upload "$GITHUB_REF_NAME" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
 
   # 三个平台都上传成功后才正式发布；带预发布标识的 tag 标记为预发布
