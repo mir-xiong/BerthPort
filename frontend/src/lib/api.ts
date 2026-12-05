@@ -39,10 +39,12 @@ export const CODE_UNAUTHED = 40101
 
 export class ApiError extends Error {
   code: number
+  status: number
 
-  constructor(code: number, message: string) {
+  constructor(code: number, message: string, status: number) {
     super(message)
     this.code = code
+    this.status = status
   }
 }
 
@@ -63,13 +65,13 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     body = await res.json()
   } catch {
-    throw new ApiError(res.status, `请求失败：HTTP ${res.status}`)
+    throw new ApiError(res.status, `请求失败：HTTP ${res.status}`, res.status)
   }
   if (body.code !== 0) {
     if (body.code === CODE_UNAUTHED && !path.startsWith('/auth/')) {
       window.dispatchEvent(new Event(UNAUTHED_EVENT))
     }
-    throw new ApiError(body.code, body.message)
+    throw new ApiError(body.code, body.message, res.status)
   }
   return body.data
 }

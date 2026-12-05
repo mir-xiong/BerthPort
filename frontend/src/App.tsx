@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2Icon } from 'lucide-react'
 
 import { AppLayout } from '@/components/layout'
-import { api, UNAUTHED_EVENT } from '@/lib/api'
+import { api, ApiError, UNAUTHED_EVENT } from '@/lib/api'
 import { CoreEventsProvider } from '@/lib/core-events'
 import { useTheme } from '@/lib/theme-context'
 import LoginPage from '@/pages/login'
@@ -61,12 +61,13 @@ export default function App() {
 
   if (auth.isPending) return <Spinner />
   if (auth.isError) {
+    const error = auth.error
+    const waitingForBackend = error instanceof TypeError || (error instanceof ApiError && [502, 503, 504].includes(error.status))
     return (
-      <div className="flex min-h-svh flex-col items-center justify-center gap-3 px-4 text-center">
+      <div role="status" className="flex min-h-svh flex-col items-center justify-center gap-3 px-4 text-center">
         <Loader2Icon className="text-primary size-8 animate-spin" />
-        <div className="text-sm font-medium">正在等待后端服务启动…</div>
-        <div className="text-muted-foreground text-xs">后端启动完成后将自动进入，无需刷新页面</div>
-        <div className="text-muted-foreground/70 text-xs">{auth.error.message}</div>
+        <div className="text-sm font-medium">{waitingForBackend ? '正在连接后端服务…' : '获取登录状态失败，正在重试…'}</div>
+        <div className="text-muted-foreground text-xs">{waitingForBackend ? '连接成功后会自动进入页面' : error.message}</div>
       </div>
     )
   }
