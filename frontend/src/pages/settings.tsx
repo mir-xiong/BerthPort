@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 
 import { Field, PageHeader, useConfirm } from '@/components/common'
@@ -310,7 +311,12 @@ export default function SettingsPage() {
           {/* 桌面端只能从本机窗口访问，不需要管理员密码 */}
           {desktop ? <DesktopSection /> : auth.data && <PasswordSection />}
         </div>
-        <div className="space-y-4">{settings && <GeneralSection settings={settings} />}</div>
+        <div className="space-y-4">
+          <Section title="配置同步" description="通过 WebDAV 备份、恢复或同步多台设备的配置">
+            <Button asChild variant="outline"><Link to="/settings/sync">配置同步与备份</Link></Button>
+          </Section>
+          {settings && <GeneralSection settings={settings} />}
+        </div>
       </div>
     </>
   )

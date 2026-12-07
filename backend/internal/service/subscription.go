@@ -240,7 +240,7 @@ func (s *Service) RefreshSubscription(ctx context.Context, id uint) (*RefreshRes
 				info.upload, info.download, info.total, info.expire
 		}
 	}
-	if uerr := s.db.Model(&store.Subscription{}).Where("id = ?", id).Updates(cols).Error; uerr != nil && err == nil {
+	if uerr := s.db.Model(&store.Subscription{}).Where("id = ? AND url = ? AND user_agent = ?", id, sub.URL, sub.UserAgent).Updates(cols).Error; uerr != nil && err == nil {
 		err = uerr
 	}
 	if err != nil {
@@ -285,12 +285,20 @@ func (s *Service) fetchAndMerge(ctx context.Context, sub *store.Subscription) (*
 	for i, p := range proxies {
 		fps[i] = parser.Fingerprint(p)
 	}
-	existing, err := s.nodesByFingerprint(fps)
-	if err != nil {
-		return nil, nil, err
-	}
-
 	err = s.db.Transaction(func(tx *gorm.DB) error {
+		// A remote restore or edit may have replaced this feed while the request was in flight.
+		var current store.Subscription
+		if err := tx.First(&current, sub.ID).Error; err != nil {
+			return notFoundOr(err, "订阅")
+		}
+		if current.URL != sub.URL || current.UserAgent != sub.UserAgent {
+			return errConflict("订阅配置已变化，请重新刷新")
+		}
+		sub.TagID = current.TagID
+		existing, err := nodesByFingerprint(tx, fps)
+		if err != nil {
+			return err
+		}
 		seen := map[string]bool{}
 		var newIDs []uint
 		var keepIDs []uint

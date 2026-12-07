@@ -9,6 +9,7 @@ import (
 // Model 所有表共用的字段
 type Model struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
+	SyncID    string    `gorm:"size:80" json:"-"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -137,9 +138,16 @@ type Setting struct {
 	Value string `gorm:"type:text;not null" json:"value"`
 }
 
+// SyncEntry stores device-local sync configuration, baselines and recovery points.
+// datatypes.JSON maps large documents correctly on all supported databases.
+type SyncEntry struct {
+	Key   string         `gorm:"column:entry_key;primaryKey;size:255"`
+	Value datatypes.JSON `gorm:"not null"`
+}
+
 func allModels() []any {
 	return []any{
 		&Node{}, &Tag{}, &NodeTag{}, &ProxyGroup{}, &GroupMember{},
-		&Subscription{}, &PortBinding{}, &Setting{},
+		&Subscription{}, &PortBinding{}, &Setting{}, &SyncEntry{},
 	}
 }

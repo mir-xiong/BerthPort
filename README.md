@@ -29,6 +29,7 @@
 - **双内核**：默认内置 mihomo，配置变更热重载；可切换为外部 sing-box
 - **分享与导出**：复制原始链接、二维码分享，导出为分享链接 / base64 / Clash YAML
 - **管理界面**：实时内核状态和日志、节点测速、42 套 [tweakcn](https://tweakcn.com) 主题、亮色 / 暗色模式
+- **配置备份与同步**：在「设置 → 配置同步」连接 WebDAV，使用独立口令加密备份。支持手动恢复、定时合并与双向覆盖选择，冲突可以逐字段处理。
 - **数据库**：SQLite（默认）、PostgreSQL、MySQL
 - **桌面端**：基于 MyGo 的桌面应用（macOS / Windows / Linux），不开管理端口、无需登录，关闭窗口后缩到托盘继续提供代理端口，支持开机自启
 
@@ -67,6 +68,12 @@
 | Linux | `.deb` / `.rpm` / `.tar.gz`（x64 / arm64） | WebKitGTK 4.1，托盘需 `libayatana-appindicator3` |
 
 > 安装包暂未签名：macOS 首次打开请右键 → 打开；Windows 出现 SmartScreen 提示时选择“仍要运行”。
+
+## 社区
+
+- [LINUX DO - 新的理想型社区](https://linux.do/)
+- [NodeLoc](https://www.nodeloc.com/)
+- [V2EX](https://www.v2ex.com/)
 
 ## 快速开始
 

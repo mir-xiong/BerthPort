@@ -7,7 +7,7 @@ const STORAGE_KEY = 'bp-theme'
 
 interface ThemeContextValue extends ThemeSetting {
   isDark: boolean
-  setTheme: (t: Partial<ThemeSetting>) => void
+  setTheme: (t: Partial<ThemeSetting>, notify?: boolean) => void
   // 悬停预览，传 null 恢复
   preview: (name: string | null) => void
   // 设置变化时回调，用于同步到后端
@@ -55,7 +55,7 @@ export function ThemeProvider({ children, onChange }: { children: ReactNode; onC
   }, [theme.name, previewName, isDark])
 
   const setTheme = useCallback(
-    (patch: Partial<ThemeSetting>) => {
+    (patch: Partial<ThemeSetting>, notify = true) => {
       setThemeState((prev) => {
         const next = { ...prev, ...patch }
         try {
@@ -63,7 +63,7 @@ export function ThemeProvider({ children, onChange }: { children: ReactNode; onC
         } catch {
           // 隐私模式下可能无法写入
         }
-        onChange?.(next)
+        if (notify) onChange?.(next)
         return next
       })
     },

@@ -137,6 +137,10 @@ func RunWith(ctx context.Context, cfg *Config, opts Options) error {
 	}()
 
 	go svc.RunScheduler(ctx)
+	syncCtx, stopSync := context.WithCancel(ctx)
+	syncDone := make(chan struct{})
+	go func() { defer close(syncDone); svc.Sync.Schedule(syncCtx) }()
+	defer func() { stopSync(); <-syncDone }()
 
 	var desktop api.Desktop
 	if opts.Desktop != nil {

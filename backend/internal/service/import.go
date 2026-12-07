@@ -50,7 +50,7 @@ func (s *Service) ParseImport(content []byte) (*ImportPreview, error) {
 			fps = append(fps, parser.Fingerprint(it.Proxy))
 		}
 	}
-	existing, err := s.nodesByFingerprint(fps)
+	existing, err := nodesByFingerprint(s.db, fps)
 	if err != nil {
 		return nil, err
 	}
@@ -78,13 +78,13 @@ func (s *Service) ParseImport(content []byte) (*ImportPreview, error) {
 	return out, nil
 }
 
-func (s *Service) nodesByFingerprint(fps []string) (map[string]store.Node, error) {
+func nodesByFingerprint(db *gorm.DB, fps []string) (map[string]store.Node, error) {
 	out := make(map[string]store.Node, len(fps))
 	// 分批查询，避免 IN 参数过多（SQLite 默认上限 32766）
 	for start := 0; start < len(fps); start += 500 {
 		end := min(start+500, len(fps))
 		var nodes []store.Node
-		if err := s.db.Where("fingerprint IN ?", fps[start:end]).Find(&nodes).Error; err != nil {
+		if err := db.Where("fingerprint IN ?", fps[start:end]).Find(&nodes).Error; err != nil {
 			return nil, err
 		}
 		for _, n := range nodes {
@@ -153,12 +153,11 @@ func (s *Service) CommitImport(in ImportCommit) (*ImportResult, error) {
 		fps = append(fps, parser.Fingerprint(p))
 	}
 
-	existing, err := s.nodesByFingerprint(fps)
-	if err != nil {
-		return nil, err
-	}
-
-	err = s.db.Transaction(func(tx *gorm.DB) error {
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		existing, err := nodesByFingerprint(tx, fps)
+		if err != nil {
+			return err
+		}
 		var touched []uint
 		seen := map[string]bool{}
 		for i, p := range valid {

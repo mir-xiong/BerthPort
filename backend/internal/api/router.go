@@ -50,6 +50,7 @@ func NewRouter(cfg *config.Config, db *gorm.DB, svc *service.Service, webFS fs.F
 	v1.GET("/healthz", s.healthz)
 	v1.GET("/system/info", s.systemInfo)
 	s.registerAuth(v1)
+	s.registerSync(v1)
 	s.registerNodes(v1)
 	s.registerTagsAndGroups(v1)
 	s.registerImportAndSubscriptions(v1)

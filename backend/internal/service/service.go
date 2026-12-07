@@ -8,6 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"berthport/internal/configsync"
 	"berthport/internal/core"
 	"berthport/internal/store"
 )
@@ -52,7 +53,8 @@ func notFoundOr(err error, what string) error {
 }
 
 type Service struct {
-	db *gorm.DB
+	Sync *configsync.Engine
+	db   *gorm.DB
 
 	mu       sync.RWMutex
 	onChange func()
@@ -64,7 +66,9 @@ type Service struct {
 }
 
 func New(db *gorm.DB) *Service {
-	return &Service{db: db, reserved: map[int]bool{}}
+	s := &Service{db: db, reserved: map[int]bool{}}
+	s.Sync = configsync.New(db, s.changed)
+	return s
 }
 
 // ReservePorts 登记不能分配给端口绑定的端口
