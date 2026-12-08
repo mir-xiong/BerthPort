@@ -1,7 +1,8 @@
 # BerthPort docker compose 部署
 # 用法（在 deploy 目录下）：
 #   cp .env.example .env
-#   docker compose up -d --build
+#   docker compose pull && docker compose up -d
+# 本地修改源码或 Dockerfile 时，再使用 docker compose up -d --build
 # 变量说明见 .env.example
 
 name: berthport
@@ -13,7 +14,8 @@ services:
       dockerfile: deploy/Dockerfile
       args:
         VERSION: ${BERTHPORT_VERSION:-dev}
-    image: berthport:${BERTHPORT_VERSION:-dev}
+    # 默认使用 GHCR 的多架构发布镜像；加 --build 时仍可在本地构建。
+    image: ${BERTHPORT_IMAGE:-ghcr.io/mir-xiong/berthport:latest}
     container_name: berthport
     restart: unless-stopped
     ports:

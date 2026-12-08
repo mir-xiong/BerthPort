@@ -67,10 +67,12 @@ import Footer from '../components/Footer.astro'
             <div class="guide-option">
               <div class="guide-option-label"><span>适合服务器</span><b>DOCKER</b></div>
               <h3>Docker Compose</h3>
-              <p>适合 NAS、云服务器和长期运行。先设置管理员密码，再启动服务。</p>
+              <p>适合 NAS、云服务器和长期运行。默认拉取 GitHub Container Registry 镜像，先设置管理员密码，再启动服务。</p>
               <pre><code>cd deploy
 cp .env.example .env
-docker compose up -d --build</code></pre>
+docker compose pull
+docker compose up -d</code></pre>
+              <p class="guide-option-hint">需要本地构建时，在启动命令后加 <code>--build</code>。</p>
             </div>
             <div class="guide-option">
               <div class="guide-option-label"><span>开发与便携运行</span><b>SINGLE FILE</b></div>

@@ -83,10 +83,25 @@
 cd deploy
 cp .env.example .env
 # 编辑 .env，至少设置 BERTHPORT_ADMIN_PASSWORD
-docker compose up -d --build
+# 默认拉取 GitHub Container Registry 中的多架构镜像
+docker compose pull
+docker compose up -d
 ```
 
 打开 `http://<服务器地址>:8686`，用设置的密码登录。节点代理端口默认使用 20000-20099 段，可在 `deploy/.env` 中修改。
+
+首次发布后，如果 GitHub Packages 中的 `BerthPort` 镜像仍是私有的，需要在仓库的 **Packages → BerthPort → Package settings** 中将可见性改为 **Public**，公开镜像才可以免登录拉取。镜像尚未发布时，直接执行 `docker compose up -d --build` 即可本地构建。需要本地编译时也使用这个命令，它会复用同一份 Compose 配置。
+
+### Docker 镜像
+
+GitHub Actions 会在推送版本 tag（例如 `v0.4.0`）时自动构建 `linux/amd64` 和 `linux/arm64` 镜像，并发布到 [GitHub Container Registry](https://github.com/mir-xiong/BerthPort/pkgs/container/berthport)：
+
+```bash
+docker pull ghcr.io/mir-xiong/berthport:latest
+docker pull ghcr.io/mir-xiong/berthport:0.4.0
+```
+
+版本 tag 会生成 `v0.4.0`、`0.4.0`、`0.4`、`0` 和 `latest`（稳定版本）等标签。带 `-beta.1` 等预发布后缀的 tag 不会覆盖 `latest`。也可以在 **Actions → Container Image → Run workflow** 手动发布指定标签。镜像发布只需要工作流自带的 `GITHUB_TOKEN`，不需要额外创建 Registry 密钥。
 
 ### 直接运行
 
