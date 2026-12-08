@@ -1,0 +1,57 @@
+---
+const screenshots = [
+  { id: 'ports', label: '端口管理', image: '/screenshots/ports.webp', alt: 'BerthPort 端口管理页面' },
+  { id: 'nodes', label: '节点列表', image: '/screenshots/nodes.webp', alt: 'BerthPort 节点列表页面' },
+  { id: 'groups', label: '分组策略', image: '/screenshots/groups.webp', alt: 'BerthPort 分组策略页面' },
+  { id: 'sync', label: '配置同步', image: '/screenshots/settings-dark.webp', alt: 'BerthPort 配置同步设置页面' },
+]
+---
+
+<section class="section screenshots-section" id="screenshots" aria-labelledby="screenshots-title">
+  <div class="container">
+    <div class="section-heading split-heading screenshot-heading">
+      <div>
+        <p class="section-kicker">ONE WORKSPACE</p>
+        <h2 id="screenshots-title">看得见的节点，<br /><em>看得见的路径。</em></h2>
+      </div>
+      <p class="section-summary">从节点、标签到端口和内核日志，所有状态都在同一个界面里。亮色和暗色主题都可以随时切换。</p>
+    </div>
+
+    <div class="screenshot-tabs" role="tablist" aria-label="产品界面截图">
+      {screenshots.map((screenshot, index) => (
+        <button
+          class:list={["screenshot-tab", { active: index === 0 }]}
+          type="button"
+          role="tab"
+          aria-selected={index === 0}
+          data-image={screenshot.image}
+          data-alt={screenshot.alt}
+        >
+          <span>{screenshot.label}</span><span aria-hidden="true">↗</span>
+        </button>
+      ))}
+    </div>
+
+    <div class="screenshot-frame">
+      <div class="window-bar"><span></span><span></span><span></span><small>BERTHPORT / DASHBOARD</small></div>
+      <img id="screenshot-preview" src={screenshots[0].image} alt={screenshots[0].alt} loading="eager" />
+    </div>
+  </div>
+</section>
+
+<script>
+  const screenshotTabs = document.querySelectorAll<HTMLButtonElement>('.screenshot-tab')
+  const screenshotPreview = document.querySelector<HTMLImageElement>('#screenshot-preview')
+
+  screenshotTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      if (!screenshotPreview) return
+      screenshotTabs.forEach((item) => {
+        item.classList.toggle('active', item === tab)
+        item.setAttribute('aria-selected', item === tab ? 'true' : 'false')
+      })
+      screenshotPreview.src = tab.dataset.image || ''
+      screenshotPreview.alt = tab.dataset.alt || ''
+    })
+  })
+</script>

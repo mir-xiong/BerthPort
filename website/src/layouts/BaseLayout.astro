@@ -1,0 +1,56 @@
+---
+import '../styles/global.css'
+
+interface Props {
+  title?: string
+  description?: string
+  image?: string
+}
+
+const {
+  title = '把代理节点，停泊成可用端口',
+  description = '泊口 BerthPort 是开源的代理节点管理与本地端口映射工具。导入节点、整理分组，为每个应用分配独立的 HTTP + SOCKS5 代理出口。',
+  image = '/og.svg',
+} = Astro.props
+
+const siteUrl = import.meta.env.PUBLIC_SITE_URL?.replace(/\/$/, '')
+const canonical = siteUrl ? new URL(Astro.url.pathname, siteUrl).toString() : undefined
+const socialImage = siteUrl ? new URL(image, siteUrl).toString() : image
+const pageTitle = title.includes('BerthPort') ? title : `${title} · 泊口 BerthPort`
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="theme-color" content="#f5f8fc" />
+    <meta name="description" content={description} />
+    <title>{pageTitle}</title>
+    {canonical && <link rel="canonical" href={canonical} />}
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="preload" as="image" href="/logo.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={socialImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={socialImage} />
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem('berthport-theme')
+          if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved
+        } catch {
+          // 隐私模式下无法读取本地偏好时，使用默认浅色主题。
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

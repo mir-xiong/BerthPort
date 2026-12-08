@@ -15,6 +15,12 @@ backend/internal/web/dist/*
 
 # 依赖
 frontend/node_modules/
+website/node_modules/
+.pnpm-store/
+
+# 官网构建产物
+website/dist/
+website/.astro/
 
 # docker compose 部署配置（含密码）
 deploy/.env

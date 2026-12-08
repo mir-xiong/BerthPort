@@ -1,0 +1,88 @@
+---
+const sectionLink = (id: string) => (Astro.url.pathname === '/' ? `#${id}` : `/#${id}`)
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/" aria-label="泊口 BerthPort 首页">
+      <img src="/logo.svg" width="34" height="34" alt="" />
+      <span class="brand-name">泊口 <small>BerthPort</small></span>
+    </a>
+
+    <nav class="desktop-nav" aria-label="主导航">
+      <a href={sectionLink('features')}>功能</a>
+      <a href={sectionLink('workflow')}>流程</a>
+      <a href={sectionLink('screenshots')}>界面</a>
+      <a href="/guide">指南</a>
+      <a href={sectionLink('download')}>下载</a>
+      <a href={sectionLink('community')}>社区</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="header-source" href="https://github.com/mir-xiong/BerthPort" target="_blank" rel="noreferrer">
+        GitHub
+        <span aria-hidden="true">↗</span>
+      </a>
+      <a class="button button-small button-primary" href="https://github.com/mir-xiong/BerthPort/releases/latest" target="_blank" rel="noreferrer">
+        下载桌面版
+      </a>
+    </div>
+
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换到深色主题" title="切换到深色主题">
+      <span class="theme-toggle-icon" data-theme-icon aria-hidden="true">☾</span>
+      <span data-theme-label>深色</span>
+    </button>
+
+    <details class="mobile-menu">
+      <summary aria-label="打开导航菜单"><span></span><span></span><span></span></summary>
+      <nav aria-label="移动端主导航">
+        <a href={sectionLink('features')}>功能</a>
+        <a href={sectionLink('workflow')}>流程</a>
+        <a href={sectionLink('screenshots')}>界面</a>
+        <a href="/guide">指南</a>
+        <a href={sectionLink('download')}>下载</a>
+        <a href={sectionLink('community')}>社区</a>
+        <a href="https://github.com/mir-xiong/BerthPort" target="_blank" rel="noreferrer">GitHub ↗</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<script>
+  const themeButtons = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')
+  const themeLabels = document.querySelectorAll<HTMLElement>('[data-theme-label]')
+  const themeIcons = document.querySelectorAll<HTMLElement>('[data-theme-icon]')
+  const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+
+  const syncThemeControls = (theme: string) => {
+    const dark = theme === 'dark'
+    themeLabels.forEach((label) => {
+      label.textContent = dark ? '浅色' : '深色'
+    })
+    themeIcons.forEach((icon) => {
+      icon.textContent = dark ? '☼' : '☾'
+    })
+    themeButtons.forEach((button) => {
+      const nextLabel = dark ? '切换到浅色主题' : '切换到深色主题'
+      button.setAttribute('aria-label', nextLabel)
+      button.setAttribute('title', nextLabel)
+    })
+    themeColor?.setAttribute('content', dark ? '#08111f' : '#f5f8fc')
+  }
+
+  const initialTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
+  syncThemeControls(initialTheme)
+
+  themeButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+      document.documentElement.dataset.theme = nextTheme
+      syncThemeControls(nextTheme)
+      try {
+        localStorage.setItem('berthport-theme', nextTheme)
+      } catch {
+        // 无法保存偏好时，当前页面仍可切换主题。
+      }
+    })
+  })
+</script>

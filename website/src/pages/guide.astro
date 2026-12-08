@@ -1,0 +1,265 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import Header from '../components/Header.astro'
+import Footer from '../components/Footer.astro'
+---
+
+<BaseLayout
+  title="使用指南 · 泊口 BerthPort"
+  description="泊口 BerthPort 使用指南，包含安装启动、导入节点、整理分组、分配端口、配置同步和常见问题。"
+>
+  <Header />
+  <main class="guide-page">
+    <section class="guide-hero">
+      <div class="container">
+        <div class="guide-breadcrumb"><a href="/">首页</a><span>/</span><span>使用指南</span></div>
+        <div class="guide-hero-grid">
+          <div>
+            <p class="section-kicker">BERTHPORT / USER GUIDE</p>
+            <h1>从第一个端口开始，<em>把出口交给自己。</em></h1>
+            <p class="guide-hero-lead">这份指南带你从安装启动开始，完成节点导入、标签整理、分组策略和本地端口映射。最后再了解如何把配置安全地同步到另一台设备。</p>
+          </div>
+          <div class="guide-hero-card">
+            <div class="guide-hero-card-top"><span>QUICK START</span><span class="guide-check">● READY</span></div>
+            <div class="guide-hero-card-body">
+              <div><strong>6</strong><span>个步骤</span></div>
+              <div><strong>5</strong><span>分钟上手</span></div>
+              <div><strong>0</strong><span>个外部内核</span></div>
+            </div>
+            <a href="#start">从安装开始 <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container guide-layout">
+      <aside class="guide-toc" aria-label="指南目录">
+        <div class="guide-toc-inner">
+          <p>目录</p>
+          <a class="active" href="#start"><span>01</span>安装与启动</a>
+          <a href="#import"><span>02</span>导入节点</a>
+          <a href="#organize"><span>03</span>标签与分组</a>
+          <a href="#ports"><span>04</span>分配本地端口</a>
+          <a href="#sync"><span>05</span>备份与配置同步</a>
+          <a href="#troubleshooting"><span>06</span>常见问题</a>
+          <div class="guide-toc-end"><span></span>读完就能开始使用</div>
+        </div>
+      </aside>
+
+      <article class="guide-content">
+        <section class="guide-section" id="start">
+          <div class="guide-section-heading">
+            <span class="guide-number">01</span>
+            <div>
+              <p class="section-kicker">START HERE</p>
+              <h2>安装并启动 BerthPort</h2>
+              <p>根据你的使用环境选择桌面端、单文件或 Docker Compose。三种方式使用同一套管理界面和数据结构。</p>
+            </div>
+          </div>
+
+          <div class="guide-option-grid">
+            <div class="guide-option guide-option-featured">
+              <div class="guide-option-label"><span>推荐个人用户</span><b>DESKTOP</b></div>
+              <h3>桌面端</h3>
+              <p>下载对应系统安装包。桌面端默认不开放管理端口，关闭窗口后会缩到托盘继续运行。</p>
+              <a class="guide-link" href="https://github.com/mir-xiong/BerthPort/releases/latest" target="_blank" rel="noreferrer">下载最新版本 <span>↗</span></a>
+            </div>
+            <div class="guide-option">
+              <div class="guide-option-label"><span>适合服务器</span><b>DOCKER</b></div>
+              <h3>Docker Compose</h3>
+              <p>适合 NAS、云服务器和长期运行。先设置管理员密码，再启动服务。</p>
+              <pre><code>cd deploy
+cp .env.example .env
+docker compose up -d --build</code></pre>
+            </div>
+            <div class="guide-option">
+              <div class="guide-option-label"><span>开发与便携运行</span><b>SINGLE FILE</b></div>
+              <h3>单文件运行</h3>
+              <p>构建后直接启动一个可执行文件，数据默认保存在当前目录的 <code>data/</code> 下。</p>
+              <pre><code>make install
+make build
+./bin/berthport</code></pre>
+            </div>
+          </div>
+
+          <div class="guide-note guide-note-blue">
+            <span class="guide-note-icon" aria-hidden="true">i</span>
+            <p>服务启动后打开 <code>http://127.0.0.1:8686</code>。第一次启动会初始化数据库和内置 mihomo，页面会在后端就绪后自动进入。</p>
+          </div>
+        </section>
+
+        <section class="guide-section" id="import">
+          <div class="guide-section-heading">
+            <span class="guide-number">02</span>
+            <div>
+              <p class="section-kicker">IMPORT NODES</p>
+              <h2>把节点导入库中</h2>
+              <p>支持分享链接、订阅内容、Clash / mihomo YAML、sing-box JSON 和多层 Base64。导入前先预览，确认后才会保存。</p>
+            </div>
+          </div>
+
+          <ol class="guide-steps-list">
+            <li><span>1</span><div><strong>进入节点页面</strong><p>在左侧导航点击「节点」，再点击右上角「导入」。</p></div></li>
+            <li><span>2</span><div><strong>粘贴内容或上传配置</strong><p>一行一条分享链接，也可以粘贴整段订阅内容。系统会自动识别格式。</p></div></li>
+            <li><span>3</span><div><strong>检查预览结果</strong><p>确认可导入数量、解析失败项和重复节点。重复节点默认跳过，也可以选择覆盖名称与配置。</p></div></li>
+            <li><span>4</span><div><strong>添加标签并导入</strong><p>在确认前可以批量添加标签或加入分组，点击「导入」后才真正写入节点库。</p></div></li>
+          </ol>
+
+          <figure class="guide-figure">
+            <img src="/screenshots/import.webp" alt="节点导入预览页面，显示新节点、重复节点和标签选项" loading="lazy" />
+            <figcaption><span>图 01</span> 导入预览会把新节点、重复节点和解析结果放在同一个确认窗口里。</figcaption>
+          </figure>
+
+          <div class="guide-chip-row" aria-label="支持的协议">
+            <span>Shadowsocks</span><span>VMess</span><span>VLESS</span><span>Trojan</span><span>Hysteria2</span><span>TUIC</span><span>AnyTLS</span><span>SOCKS5</span><span>HTTP</span>
+          </div>
+        </section>
+
+        <section class="guide-section" id="organize">
+          <div class="guide-section-heading">
+            <span class="guide-number">03</span>
+            <div>
+              <p class="section-kicker">TAGS & GROUPS</p>
+              <h2>用标签和分组整理出口</h2>
+              <p>标签负责描述节点，分组负责决定节点如何被使用。一个节点可以有多个标签，也可以同时属于多个分组。</p>
+            </div>
+          </div>
+
+          <div class="guide-split-figures">
+            <figure class="guide-figure guide-figure-small">
+              <img src="/screenshots/nodes.webp" alt="节点列表页面，显示节点协议、标签和延迟" loading="lazy" />
+              <figcaption><span>节点</span> 在节点列表中查看协议、标签和测速结果。</figcaption>
+            </figure>
+            <figure class="guide-figure guide-figure-small">
+              <img src="/screenshots/groups.webp" alt="分组页面，显示自动测速、故障转移和负载均衡分组" loading="lazy" />
+              <figcaption><span>分组</span> 用策略把多个节点组合成一个稳定出口。</figcaption>
+            </figure>
+          </div>
+
+          <div class="guide-info-grid">
+            <div>
+              <h3>标签怎么用</h3>
+              <ul>
+                <li>用地区、用途或来源标记节点，例如「香港」「流媒体」「订阅 A」。</li>
+                <li>在节点列表多选节点后，可以一次添加多个已有标签或直接新建标签。</li>
+                <li>标签可以作为分组自动收集规则，后续新节点会自动进入匹配的分组。</li>
+              </ul>
+            </div>
+            <div>
+              <h3>分组怎么选策略</h3>
+              <ul>
+                <li><strong>手动选择</strong> 适合固定使用某一个节点。</li>
+                <li><strong>自动测速</strong> 自动选择延迟最低的可用节点。</li>
+                <li><strong>故障转移</strong> 当前节点异常时按顺序切换。</li>
+                <li><strong>负载均衡</strong> 将连接分散到多个节点。</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="guide-section" id="ports">
+          <div class="guide-section-heading">
+            <span class="guide-number">04</span>
+            <div>
+              <p class="section-kicker">LOCAL PORTS</p>
+              <h2>为节点或分组分配本地端口</h2>
+              <p>一个端口对应一个节点或分组，同一个端口同时支持 HTTP 和 SOCKS5。其他程序只需要填写本地代理地址。</p>
+            </div>
+          </div>
+
+          <figure class="guide-figure">
+            <img src="/screenshots/ports.webp" alt="端口列表页面，显示端口绑定的节点、分组和代理地址" loading="lazy" />
+            <figcaption><span>图 02</span> 端口列表会显示目标、监听范围、HTTP 与 SOCKS5 地址以及启用状态。</figcaption>
+          </figure>
+
+          <div class="port-guide-grid">
+            <div class="port-guide-card">
+              <span class="port-guide-label">01 / CREATE</span>
+              <h3>创建端口</h3>
+              <p>在「端口」页面点击「新建端口」，选择绑定节点或分组，再决定随机分配还是指定端口。</p>
+            </div>
+            <div class="port-guide-card port-guide-card-highlight">
+              <span class="port-guide-label">02 / CONNECT</span>
+              <h3>给程序填写代理</h3>
+              <div class="port-example"><span>HTTP</span><code>127.0.0.1:7890</code></div>
+              <div class="port-example"><span>SOCKS5</span><code>127.0.0.1:7890</code></div>
+            </div>
+            <div class="port-guide-card">
+              <span class="port-guide-label">03 / SHARE</span>
+              <h3>需要局域网访问时</h3>
+              <p>打开局域网监听后，建议为端口设置用户名和密码。默认端口范围为 <code>20000-29999</code>。</p>
+            </div>
+          </div>
+
+          <div class="guide-note guide-note-amber">
+            <span class="guide-note-icon" aria-hidden="true">!</span>
+            <p>端口默认只监听本机。只有在需要让局域网设备访问时才开放到局域网，并为共享端口设置认证信息。</p>
+          </div>
+        </section>
+
+        <section class="guide-section" id="sync">
+          <div class="guide-section-heading">
+            <span class="guide-number">05</span>
+            <div>
+              <p class="section-kicker">BACKUP & SYNC</p>
+              <h2>备份并同步多台设备</h2>
+              <p>在「设置 → 配置同步」连接 WebDAV，使用独立备份口令加密配置。另一台设备输入同一地址和口令即可恢复。</p>
+            </div>
+          </div>
+
+          <figure class="guide-figure">
+            <img src="/screenshots/settings-dark.webp" alt="设置页面，显示内核、端口范围、测速与订阅配置" loading="lazy" />
+            <figcaption><span>图 03</span> 全局端口范围会随配置同步，避免节点恢复后出现端口分配冲突。</figcaption>
+          </figure>
+
+          <div class="sync-timeline">
+            <div><span>01</span><strong>测试连接</strong><p>输入 WebDAV 地址、目录和账号，测试成功后即可启用自动同步。</p></div>
+            <div><span>02</span><strong>选择同步方式</strong><p>合并同步会保留双方各自的修改，覆盖同步可以选择使用本机或远端版本。</p></div>
+            <div><span>03</span><strong>处理冲突</strong><p>自动规则无法判断时，页面会列出冲突字段，让你逐项选择保留本地还是远程。</p></div>
+          </div>
+
+          <div class="guide-note guide-note-purple">
+            <span class="guide-note-icon" aria-hidden="true">↔</span>
+            <p>配置同步会包含节点、标签、分组、端口绑定和全局随机端口范围。连接凭据、管理员设置和设备路径保留在本机。</p>
+          </div>
+        </section>
+
+        <section class="guide-section guide-section-last" id="troubleshooting">
+          <div class="guide-section-heading">
+            <span class="guide-number">06</span>
+            <div>
+              <p class="section-kicker">TROUBLESHOOTING</p>
+              <h2>遇到问题时先看这里</h2>
+              <p>大多数启动和连接问题都可以从内核状态、日志和端口监听范围找到原因。</p>
+            </div>
+          </div>
+
+          <div class="guide-faq-list">
+            <details open>
+              <summary>页面提示 HTTP 502 或正在连接后端服务<span>+</span></summary>
+              <p>后端正在首次编译或启动。等待页面自动重试即可。若持续失败，确认 BerthPort 进程仍在运行，并检查 `8686` 端口是否被其他程序占用。</p>
+            </details>
+            <details>
+              <summary>节点测试全部超时怎么办<span>+</span></summary>
+              <p>先打开「日志」查看内核错误，再检查节点协议和链式代理引用是否完整。单个异常节点不会阻止其他节点继续使用，可以在节点列表中单独禁用它。</p>
+            </details>
+            <details>
+              <summary>端口已经创建但程序无法连接<span>+</span></summary>
+              <p>确认端口处于启用状态，使用页面显示的 HTTP 或 SOCKS5 地址，并检查目标节点或分组是否仍有可用成员。</p>
+            </details>
+            <details>
+              <summary>自动同步为什么没有立即开启<span>+</span></summary>
+              <p>先在配置同步页面测试存储连接。普通 WebDAV 没有条件写入能力时，系统会在写入前重新比较远端内容，并在发现变化时要求重新合并。</p>
+            </details>
+          </div>
+
+          <div class="guide-help-card">
+            <div><p class="section-kicker">NEED MORE HELP?</p><h3>把日志和复现步骤带到社区</h3><p>前往 GitHub Issues 提交问题，或在社区与其他 BerthPort 用户交流。</p></div>
+            <a class="button button-primary" href="https://github.com/mir-xiong/BerthPort/issues" target="_blank" rel="noreferrer">提交 Issue <span aria-hidden="true">↗</span></a>
+          </div>
+        </section>
+      </article>
+    </div>
+  </main>
+  <Footer />
+</BaseLayout>

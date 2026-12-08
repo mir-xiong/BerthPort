@@ -1,0 +1,41 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import Header from '../components/Header.astro'
+import Hero from '../components/Hero.astro'
+import FeatureGrid from '../components/FeatureGrid.astro'
+import Workflow from '../components/Workflow.astro'
+import ScreenshotShowcase from '../components/ScreenshotShowcase.astro'
+import Deployment from '../components/Deployment.astro'
+import Download from '../components/Download.astro'
+import FAQ from '../components/FAQ.astro'
+import Footer from '../components/Footer.astro'
+---
+
+<BaseLayout>
+  <Header />
+  <main>
+    <Hero />
+    <FeatureGrid />
+    <Workflow />
+    <ScreenshotShowcase />
+    <Deployment />
+    <Download />
+    <FAQ />
+  </main>
+  <Footer />
+
+  <script type="application/ld+json" is:inline>
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "BerthPort",
+      "alternateName": "泊口",
+      "applicationCategory": "NetworkApplication",
+      "operatingSystem": "macOS, Windows, Linux",
+      "description": "开源的代理节点管理与本地端口映射工具。",
+      "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+      "url": "https://github.com/mir-xiong/BerthPort",
+      "downloadUrl": "https://github.com/mir-xiong/BerthPort/releases/latest"
+    }
+  </script>
+</BaseLayout>

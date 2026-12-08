@@ -1,0 +1,68 @@
+---
+const features = [
+  {
+    className: 'feature-blue',
+    label: 'IMPORT',
+    title: '把所有节点，放进一个可管理的库',
+    text: '支持分享链接、订阅、Clash YAML、sing-box JSON 和多层 Base64。导入前预览，按配置指纹自动去重。',
+    icon: 'inbox',
+  },
+  {
+    className: 'feature-cyan',
+    label: 'ORGANIZE',
+    title: '用标签和分组整理出口',
+    text: '手动选择、自动测速、故障转移和负载均衡。节点变化后，按规则收集成员的分组会自动更新。',
+    icon: 'layers',
+  },
+  {
+    className: 'feature-purple',
+    label: 'ROUTE',
+    title: '一个端口，对应一个出口',
+    text: '把节点或分组映射成本地 HTTP + SOCKS5 混合端口，浏览器、脚本和测试环境各走各的线路。',
+    icon: 'route',
+  },
+  {
+    className: 'feature-amber',
+    label: 'SYNC',
+    title: '在设备之间保持同一份配置',
+    text: '通过 WebDAV 加密备份和同步节点、分组、端口与全局端口范围，冲突可以逐项选择处理。',
+    icon: 'sync',
+  },
+]
+---
+
+<section class="section features-section" id="features" aria-labelledby="features-title">
+  <div class="container">
+    <div class="section-heading split-heading">
+      <div>
+        <p class="section-kicker">BUILT FOR CONTROL</p>
+        <h2 id="features-title">把复杂的节点，<br /><em>变成清晰的端口。</em></h2>
+      </div>
+      <p class="section-summary">BerthPort 不替你决定出口。它把节点、策略和端口放在同一个可视化工作台里，让每个程序的网络路径都能被看见、被调整。</p>
+    </div>
+
+    <div class="feature-grid">
+      {features.map((feature) => (
+        <article class:list={["feature-card", feature.className]}>
+          <div class="feature-topline"><span>{feature.label}</span><span class="feature-arrow" aria-hidden="true">↗</span></div>
+          <div class="feature-icon" aria-hidden="true">
+            {feature.icon === 'inbox' && (
+              <svg viewBox="0 0 24 24" fill="none"><path d="M4 4.5h16v15H4z" /><path d="M4 14h4l1.5 2h5L16 14h4M8 8h8M8 11h5" /></svg>
+            )}
+            {feature.icon === 'layers' && (
+              <svg viewBox="0 0 24 24" fill="none"><path d="m12 3 8 4-8 4-8-4 8-4Z" /><path d="m4 12 8 4 8-4M4 17l8 4 8-4" /></svg>
+            )}
+            {feature.icon === 'route' && (
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="5" cy="6" r="2" /><circle cx="19" cy="18" r="2" /><path d="M7 6h4a4 4 0 0 1 4 4v4a4 4 0 0 0 4 4M7 18h3a3 3 0 0 0 3-3v-2" /></svg>
+            )}
+            {feature.icon === 'sync' && (
+              <svg viewBox="0 0 24 24" fill="none"><path d="M20 7v5h-5M4 17v-5h5" /><path d="M6.1 9A6.5 6.5 0 0 1 17.9 7L20 9M4 15l2.1 2A6.5 6.5 0 0 0 17.9 15" /></svg>
+            )}
+          </div>
+          <h3>{feature.title}</h3>
+          <p>{feature.text}</p>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

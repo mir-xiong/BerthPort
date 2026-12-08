@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#08111F"/>
+  <circle cx="1090" cy="38" r="260" fill="#1D4ED8" fill-opacity=".18"/>
+  <circle cx="980" cy="580" r="230" fill="#24D1C5" fill-opacity=".08"/>
+  <path d="M740 165C830 165 830 260 920 260H1050" stroke="#5B8CFF" stroke-width="2" stroke-dasharray="7 9" opacity=".5"/>
+  <path d="M740 315C850 315 850 400 940 400H1080" stroke="#24D1C5" stroke-width="2" stroke-dasharray="7 9" opacity=".55"/>
+  <path d="M740 465C820 465 850 535 920 535H1030" stroke="#FFB45B" stroke-width="2" stroke-dasharray="7 9" opacity=".5"/>
+  <rect x="88" y="86" width="76" height="76" rx="18" fill="#1D4ED8"/>
+  <g transform="translate(107 105) scale(1.5)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 6v16"/><path d="m19 13 2-1a9 9 0 0 1-18 0l2 1"/><path d="M9 11h6"/><circle cx="12" cy="4" r="2"/>
+  </g>
+  <text x="88" y="268" fill="#F4F7FB" font-family="Arial, sans-serif" font-size="64" font-weight="700">把代理节点，停泊成</text>
+  <text x="88" y="350" fill="#6D9BFF" font-family="Arial, sans-serif" font-size="76" font-weight="700">可用端口</text>
+  <text x="92" y="420" fill="#A8B5C7" font-family="Arial, sans-serif" font-size="26">BerthPort · Open-source local proxy port manager</text>
+  <text x="88" y="555" fill="#6E7E94" font-family="monospace" font-size="18">BERTHPORT / ROUTE MAP</text>
+</svg>
